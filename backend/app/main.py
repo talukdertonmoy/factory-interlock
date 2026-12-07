@@ -1,9 +1,11 @@
 
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from datetime import datetime
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from .api.scheduling import router as scheduling_router
 from .api.junctions import router as junction_router
@@ -227,6 +229,22 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+
+# Allow the deployed operator console to call this API.
+_default_cors = "http://127.0.0.1:5173,http://localhost:5173"
+allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("CORS_ORIGINS", _default_cors).split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(junction_router)
 app.include_router(telemetry_router)
